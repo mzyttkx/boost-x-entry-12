@@ -96,6 +96,15 @@ function validatePostList(payload: unknown): string[] {
   if (new Set(ids).size !== ids.length) {
     throw new PostListError("post URLs must be distinct");
   }
+  // Snowflake ids grow with time, so the published order is ascending;
+  // a shuffled list means POSTS.json no longer mirrors the posting log.
+  for (let i = 1; i < ids.length; i++) {
+    if (BigInt(ids[i]) <= BigInt(ids[i - 1])) {
+      throw new PostListError(
+        `post ids must be in ascending published order: ${ids[i - 1]} then ${ids[i]}`,
+      );
+    }
+  }
   return ids;
 }
 
