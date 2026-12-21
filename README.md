@@ -1,6 +1,11 @@
-# Boost X round 12
+# Boost X entry — round 12
 
-Entry for make.fun slug `boost-x-daily-20261220-2000`.
+[![make.fun · boost-x-daily-20261220-2000](https://make.fun/badge/boost-x-daily-20261220-2000.svg)](https://make.fun/bounty/boost-x-daily-20261220-2000?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261220-2000)
+[![rank](https://make.fun/badge/boost-x-daily-20261220-2000/mzyttkx/boost-x-entry-12/rank.svg)](https://make.fun/bounty/boost-x-daily-20261220-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261220-2000)
+[![reward](https://make.fun/badge/boost-x-daily-20261220-2000/mzyttkx/boost-x-entry-12/reward.svg)](https://make.fun/bounty/boost-x-daily-20261220-2000?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261220-2000)
+
+Round 12 of Boost make.fun's newest posts on X ($100 pool, top 50 paid),
+entered under bounty `boost-x-daily-20261220-2000`.
 
 - Play code: `makefun-flute-kayak-robot`
 - Deadline: 2026-12-22 04:00 CST

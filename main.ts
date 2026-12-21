@@ -137,7 +137,10 @@ async function run(): Promise<void> {
   // the parsed object: formatting and key order stay exactly as authored.
   await writeFile(join(outputDir, "POSTS.json"), bytes);
 
-  console.log(`ok: ${ids.length} post(s) validated, POSTS.json copied to ${outputDir}`);
+  const span = ids.length > 1 ? ` (${ids[0]}..${ids[ids.length - 1]})` : "";
+  console.log(
+    `ok: ${ids.length} post(s) validated${span}, POSTS.json copied to ${outputDir}`,
+  );
 }
 
 run().catch((cause: unknown) => {
