@@ -5,9 +5,10 @@ Entry for make.fun slug `boost-x-daily-20261220-2000`.
 - Play code: `makefun-flute-kayak-robot`
 - Deadline: 2026-12-22 04:00 CST
 - Posting account: @anhaonb66
-- Status: not yet posted. `POSTS.json` still contains placeholder URLs;
-  replace them with the real published post URLs after posting, before
-  submitting. `main.ts` hard-fails while any placeholder id remains.
+- Status: posted 2026-12-21 on @anhaonb66. `POSTS.json` holds the four
+  real published post URLs (2134885045961994418, 2134886219536580980,
+  2134887063627690273, 2134887972214538491); each target was liked before
+  quoting, and the posts stay public until results are announced.
 
 ## Targets
 

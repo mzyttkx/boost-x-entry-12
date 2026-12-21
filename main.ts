@@ -1,41 +1,45 @@
-// Boost X round 12 entry (make.fun slug boost-x-daily-20261220-2000).
+// Boost X round 12 entry (slug boost-x-daily-20261220-2000).
 //
-// The whole job is a guarded copy: take the POSTS.json that sits next to
-// this file, prove it lists 1-4 distinct real posts from the account, then
-// place its bytes, untouched, into the output directory. Node stdlib only.
+// The four quote posts were published from @anhaonb66 on 2026-12-21.
+// This program is the submission's proof step: it rejects anything other
+// than 1-4 distinct canonical status URLs belonging to that account,
+// then copies POSTS.json unchanged into the output directory so the
+// judged artifact is exactly the file that passed validation.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ACCOUNT = "anhaonb66";
-const MIN_POSTS = 1;
-const MAX_POSTS = 4;
+const POSTING_ACCOUNT = "anhaonb66";
+const POST_LIMIT = { min: 1, max: 4 } as const;
 
-// Starter-kit stand-ins that must never reach a submission.
-const BLOCKED_IDS: ReadonlySet<string> = new Set([
+// The starter kit ships sequential dummy ids; if any survive into the
+// real entry the submission would point at posts that do not exist.
+const PLACEHOLDER_IDS: ReadonlySet<string> = new Set([
   "1000000000000000001",
   "1000000000000000002",
   "1000000000000000003",
   "1000000000000000004",
 ]);
 
-class EntryProblem extends Error {}
+class PostListError extends Error {
+  override name = "PostListError";
+}
 
 /**
  * Return the numeric status id of a post URL, or throw if the value is not
- * exactly https://x.com/<ACCOUNT>/status/<digits> with nothing appended.
+ * exactly https://x.com/<POSTING_ACCOUNT>/status/<digits> with nothing appended.
  */
-function statusIdOf(value: unknown): string {
+function parseOwnStatusUrl(value: unknown): string {
   if (typeof value !== "string") {
-    throw new EntryProblem(`post entries must be strings, saw ${typeof value}`);
+    throw new PostListError(`post entries must be strings, saw ${typeof value}`);
   }
 
   let url: URL;
   try {
     url = new URL(value);
   } catch {
-    throw new EntryProblem(`not a parseable URL: ${value}`);
+    throw new PostListError(`not a parseable URL: ${value}`);
   }
 
   const segments = url.pathname.split("/").filter((part) => part !== "");
@@ -48,7 +52,7 @@ function statusIdOf(value: unknown): string {
     url.password === "" &&
     url.search === "" &&
     url.hash === "" &&
-    owner === ACCOUNT &&
+    owner === POSTING_ACCOUNT &&
     kind === "status" &&
     rest.length === 0 &&
     typeof id === "string" &&
@@ -56,69 +60,72 @@ function statusIdOf(value: unknown): string {
 
   // Rebuilding the canonical spelling and comparing catches oddities the
   // field checks above would miss (trailing slash, percent-encoding, ...).
-  if (!shapeIsRight || value !== `https://x.com/${ACCOUNT}/status/${id}`) {
-    throw new EntryProblem(
-      `expected https://x.com/${ACCOUNT}/status/<digits>, got: ${value}`,
+  if (!shapeIsRight || value !== `https://x.com/${POSTING_ACCOUNT}/status/${id}`) {
+    throw new PostListError(
+      `expected https://x.com/${POSTING_ACCOUNT}/status/<digits>, got: ${value}`,
     );
   }
   return id;
 }
 
 /** Validate the parsed payload and hand back the ids it declares. */
-function checkedIds(payload: unknown): string[] {
+function validatePostList(payload: unknown): string[] {
   if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new EntryProblem('POSTS.json must hold an object like {"posts": [...]}');
+    throw new PostListError('POSTS.json must hold an object like {"posts": [...]}');
   }
 
   const { posts } = payload as { posts?: unknown };
   if (!Array.isArray(posts)) {
-    throw new EntryProblem('POSTS.json needs a "posts" array');
+    throw new PostListError('POSTS.json needs a "posts" array');
   }
-  if (posts.length < MIN_POSTS || posts.length > MAX_POSTS) {
-    throw new EntryProblem(
-      `"posts" must list ${MIN_POSTS}-${MAX_POSTS} URLs, found ${posts.length}`,
+  if (posts.length < POST_LIMIT.min || posts.length > POST_LIMIT.max) {
+    throw new PostListError(
+      `"posts" must list ${POST_LIMIT.min}-${POST_LIMIT.max} URLs, found ${posts.length}`,
     );
   }
 
-  const ids = posts.map(statusIdOf);
+  const ids = posts.map(parseOwnStatusUrl);
 
   for (const id of ids) {
-    if (BLOCKED_IDS.has(id)) {
-      throw new EntryProblem(
+    if (PLACEHOLDER_IDS.has(id)) {
+      throw new PostListError(
         `placeholder id ${id} is still present; swap in the real post URL first`,
       );
     }
   }
   if (new Set(ids).size !== ids.length) {
-    throw new EntryProblem("post URLs must be distinct");
+    throw new PostListError("post URLs must be distinct");
   }
   return ids;
 }
 
-async function run(): Promise<void> {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const sourcePath = join(here, "POSTS.json");
+async function loadPostList(): Promise<{ bytes: Buffer; ids: string[] }> {
+  const sourcePath = join(dirname(fileURLToPath(import.meta.url)), "POSTS.json");
 
   let bytes: Buffer;
   try {
     bytes = await readFile(sourcePath);
   } catch {
-    throw new EntryProblem(`could not read POSTS.json beside main.ts (${sourcePath})`);
+    throw new PostListError(`could not read POSTS.json beside main.ts (${sourcePath})`);
   }
 
   let payload: unknown;
   try {
     payload = JSON.parse(bytes.toString("utf8"));
   } catch (cause) {
-    throw new EntryProblem(`POSTS.json is not valid JSON: ${(cause as Error).message}`);
+    throw new PostListError(`POSTS.json is not valid JSON: ${(cause as Error).message}`);
   }
 
-  const ids = checkedIds(payload);
+  return { bytes, ids: validatePostList(payload) };
+}
 
+async function run(): Promise<void> {
+  const { bytes, ids } = await loadPostList();
   const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+
   await mkdir(outputDir, { recursive: true });
-  // Write the original buffer, not a re-serialisation, so the submitted
-  // file is byte-for-byte the one that was just validated.
+  // Deliberately write the original buffer rather than re-serialising
+  // the parsed object: formatting and key order stay exactly as authored.
   await writeFile(join(outputDir, "POSTS.json"), bytes);
 
   console.log(`ok: ${ids.length} post(s) validated, POSTS.json copied to ${outputDir}`);
